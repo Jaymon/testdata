@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
 import logging
 import re
+import base64
 
 from datatypes.url import Host, Url
 from datatypes.server import (
@@ -386,12 +386,10 @@ class ServerData(TestData):
         try:
             s = server_class(server_address=(hostname, port))
 
-            #hostloc = ":".join(map(str, s.server_address))
-
-            logger.info("Server is listening on {}".format(
-                Host(*s.server_address).client()
-            ))
-            #logger.info("Listening on {}".format(hostloc))
+            logger.info(
+                "Server is listening on %s",
+                Host(*s.server_address).client(),
+            )
 
             s.serve_forever()
 
@@ -401,4 +399,25 @@ class ServerData(TestData):
         finally:
             if s:
                 s.server_close()
+
+    def get_basic_auth_header_value(self, username: str, password: str) -> str:
+        """Get a basic header value for `username` and `password`
+
+        This value can be placed into an `Authorization` header
+        """
+        credentials = base64.b64encode(
+            "{}:{}".format(username, password).encode(),
+        ).strip()
+        return f"Basic {credentials.decode()}"
+
+    def get_bearer_auth_header_value(self, token: str) -> str:
+        """Get a bearer header value for `token`
+
+        This value can be placed into an `Authorization` header
+        """
+        return f"Bearer {token}"
+
+    def get_token_auth_header_value(self, token: str) -> str:
+        """This is just here to match `datatypes.http.HTTPClient` methods"""
+        return self.get_bearer_auth_header_value(token)
 

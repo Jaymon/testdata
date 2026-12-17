@@ -118,3 +118,13 @@ class TestDataServerTest(TestCase):
             ).json()
             self.assertTrue(1 <= res <= 10)
 
+
+class ServerDataTest(TestCase):
+    def test_get_auth_header_values(self):
+        v = self.get_basic_auth_header_value("foo", "bar")
+        self.assertTrue(v.startswith("Basic "))
+        self.assertFalse("b'" in v)
+
+        v = self.get_bearer_auth_header_value("foobarche")
+        self.assertEqual("Bearer foobarche", v)
+
