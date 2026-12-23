@@ -400,7 +400,7 @@ class ServerData(TestData):
             if s:
                 s.server_close()
 
-    def get_basic_auth_header_value(self, username: str, password: str) -> str:
+    def get_auth_basic_header_value(self, username: str, password: str) -> str:
         """Get a basic header value for `username` and `password`
 
         This value can be placed into an `Authorization` header
@@ -410,14 +410,39 @@ class ServerData(TestData):
         ).strip()
         return f"Basic {credentials.decode()}"
 
-    def get_bearer_auth_header_value(self, token: str) -> str:
+    def get_auth_bearer_header_value(self, token: str) -> str:
         """Get a bearer header value for `token`
 
         This value can be placed into an `Authorization` header
         """
         return f"Bearer {token}"
 
-    def get_token_auth_header_value(self, token: str) -> str:
+    def get_auth_token_header_value(self, token: str) -> str:
         """This is just here to match `datatypes.http.HTTPClient` methods"""
-        return self.get_bearer_auth_header_value(token)
+        return self.get_auth_bearer_header_value(token)
+
+    def get_auth_header(self, **kwargs) -> dict[str, str]:
+        """Get auth headers for an http request
+
+        :keyword token: a token value for bearer auth
+        :keyword username: a username for basic auth
+        :keyword password: a password for basic auth
+        :keyword name: the header key name, defaults to "Authorization"
+        """
+        headers = {}
+        name = kwargs.get("name", "Authorization")
+
+        if "token" in kwargs:
+            headers[name] = self.get_auth_bearer_header_value(kwargs["token"])
+
+        elif ("username" in kwargs) and ("password" in kwargs):
+            headers[name] = self.get_auth_basic_header_value(
+                kwargs["username"],
+                kwargs["password"],
+            )
+
+        else:
+            raise TypeError("Missing token or username/password")
+
+        return headers
 

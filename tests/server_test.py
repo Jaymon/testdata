@@ -120,11 +120,17 @@ class TestDataServerTest(TestCase):
 
 
 class ServerDataTest(TestCase):
-    def test_get_auth_header_values(self):
-        v = self.get_basic_auth_header_value("foo", "bar")
+    def test_get_auth_headers(self):
+        v = self.get_auth_basic_header_value("foo", "bar")
         self.assertTrue(v.startswith("Basic "))
         self.assertFalse("b'" in v)
 
-        v = self.get_bearer_auth_header_value("foobarche")
+        v = self.get_auth_bearer_header_value("foobarche")
         self.assertEqual("Bearer foobarche", v)
+
+        hs = self.get_auth_header(token="chebarfoo")
+        self.assertTrue("Authorization" in hs)
+
+        hs = self.get_auth_header(username="bar", password="foo")
+        self.assertTrue("Authorization" in hs)
 
