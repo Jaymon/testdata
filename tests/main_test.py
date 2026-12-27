@@ -1,12 +1,47 @@
 # -*- coding: utf-8 -*-
 import argparse
+from io import StringIO
+from unittest.mock import patch
 
+from testdata.base import TestData
+from testdata.server import TestDataServer
 from testdata.__main__ import (
+    application,
     ApplicationParser,
     FunctionParser,
 )
 
 from . import TestCase
+
+
+class ApplicationTest(TestCase):
+    def test_async_method(self):
+        class AsyncCLIData(TestData):
+            async def get_cli_total(self, a, b):
+                """Sum two integers."""
+                return a + b
+
+        self.addCleanup(TestData.delete_class, AsyncCLIData)
+        argv = ["testdata", "get_cli_total", "2", "--b", "3"]
+        output = StringIO()
+        with patch("sys.argv", argv), patch("sys.stdout", output):
+            self.assertIsNone(application())
+        self.assertEqual("5", output.getvalue().strip())
+
+    def test_serve_async_method(self):
+        async def callback():
+            return 42
+
+        results = []
+
+        def serve_once(server):
+            results.append(server.run_method(callback))
+
+        argv = ["testdata", "serve", "--hostname", "127.0.0.1", "--port", "0"]
+        with patch.object(TestDataServer, "serve_forever", serve_once):
+            with patch("sys.argv", argv), patch("sys.stdout", StringIO()):
+                application()
+        self.assertEqual([42], results)
 
 
 class ApplicationParserTest(TestCase):

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import asyncio
 import functools
 import inspect
 from collections.abc import Sequence, Callable, Mapping
@@ -21,6 +22,26 @@ from .config import environ
 # a bit more quiet
 logging.setdefault(__name__, "INFO")
 logger = logging.getLogger(__name__)
+
+
+def _invoke_method(cb, /, *args, **kwargs):
+    bind_info = ReflectCallable(cb).get_bind_info(*args, **kwargs)
+    return cb(*bind_info["bound_args"], **bind_info["bound_kwargs"])
+
+
+async def _await_result(value):
+    while inspect.iscoroutine(value):
+        value = await value
+
+    return value
+
+
+def _resolve_result(value):
+    """Start a loop only for coroutine results from a synchronous runner."""
+    if inspect.iscoroutine(value):
+        return asyncio.run(_await_result(value))
+
+    return value
 
 
 class TestDataFinder(ClassFinder):
@@ -227,15 +248,7 @@ class TestData(object):
         :returns: Any, whatever the method's return value is
         """
         cb = TestData.__findattr__(method_name)
-        bind_info = ReflectCallable(cb).get_bind_info(*args, **kwargs)
-        ret = cb(
-            *bind_info["bound_args"],
-            **bind_info["bound_kwargs"],
-        )
-        while inspect.iscoroutine(ret):
-            ret = await ret
-
-        return ret
+        return await _await_result(_invoke_method(cb, *args, **kwargs))
 
     @classmethod
     def get_jsonable_value(cls, value):

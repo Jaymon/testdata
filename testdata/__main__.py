@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-import asyncio
 import argparse
-import inspect
+import sys
 import textwrap
 
 from datatypes import (
@@ -12,6 +11,7 @@ from datatypes import (
 )
 
 import testdata
+from testdata.base import _invoke_method, _resolve_result
 
 
 class HelpFormatter(argparse.ArgumentDefaultsHelpFormatter):
@@ -235,23 +235,21 @@ class ApplicationParser(argparse.ArgumentParser):
         return parsed, parsed_unknown
 
 
-async def application():
+def application():
     """Callable for CLI application"""
-    testdata.basic_logging()
+    testdata.basic_logging(stream=sys.stderr)
 
     parser = ApplicationParser()
 
     parsed = parser.parse_args()
-    rf = ReflectCallable(parsed._function)
     cb_kwargs = {k:v for k,v in parsed._get_kwargs() if v is not None}
 
-    ret = await testdata.call_method(
-        parsed._function_name,
-        **infer_type(cb_kwargs),
-    )
+    # Keep synchronous methods like serve outside the event loop so an
+    # HTTP request can start its own loop for an async method.
+    ret = _invoke_method(parsed._function, **infer_type(cb_kwargs))
+    print(testdata.get_jsonable_value(_resolve_result(ret)))
 
-    print(testdata.get_jsonable_value(ret))
 
 if __name__ == "__main__":
-    asyncio.run(application())
+    application()
 
