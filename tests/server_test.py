@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 
+import asyncio
+
+from testdata.base import TestData
 from testdata.compat import *
 from testdata.config import environ
 from testdata.server import TestDataServer, Server
@@ -99,6 +102,35 @@ class CookieServerTest(TestCase):
 
 
 class TestDataServerTest(TestCase):
+    def test_nested_coroutines_use_one_loop(self):
+        async def outer():
+            loop = asyncio.get_running_loop()
+
+            async def inner():
+                return loop is asyncio.get_running_loop()
+
+            return inner()
+
+        self.assertIs(True, TestDataServer.run_method(outer))
+
+    def test_async_request(self):
+        class AsyncServerData(TestData):
+            async def get_async_total(self, a, b):
+                return {"total": a + b}
+
+        self.addCleanup(TestData.delete_class, AsyncServerData)
+        s = Server(TestDataServer(("127.0.0.1", 0)))
+        with s:
+            url = s.child("get_async_total/2")
+            self.assertEqual(
+                {"total": 5},
+                self.fetch(url, query={"b": 3}).json(),
+            )
+            self.assertEqual(
+                {"total": 6},
+                self.fetch(url, body={"b": 4}).json(),
+            )
+
     def test_request(self):
         s = Server(TestDataServer())
         with s:

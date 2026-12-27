@@ -12,7 +12,7 @@ from datatypes.utils import infer_type
 
 from .compat import *
 from .config import environ
-from .base import TestData
+from .base import TestData, _resolve_result
 
 
 logger = logging.getLogger(__name__)
@@ -169,6 +169,7 @@ class TestDataServer(CallbackServer):
         else:
             cbr = cb
 
+        cbr = _resolve_result(cbr)
         if cbr is None:
             ret = None
 
